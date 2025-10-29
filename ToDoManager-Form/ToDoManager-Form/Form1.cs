@@ -7,7 +7,7 @@ namespace ToDoManager_Form
 {
     public partial class Form1 : Form
     {
-        private TodoManager manager = new TodoManager();
+        private TodoManager FManager = new TodoManager();
         private bool FIsEditing = false;
 
         public Form1()
@@ -29,7 +29,7 @@ namespace ToDoManager_Form
             RegisterBackgroundClickHandlers(this);
 
             // If there are no tasks, allow entering fields before pressing Add.
-            bool wIsInputEnabled = manager.Items.Count == 0 || FListBoxTasks.SelectedIndex == -1;
+            bool wIsInputEnabled = FManager.Items.Count == 0 || FListBoxTasks.SelectedIndex == -1;
             SetEditingEnabled(wIsInputEnabled);
         }
 
@@ -90,7 +90,7 @@ namespace ToDoManager_Form
                 DueDate = FDateTimePickerDeadline.Value,
                 IsCompleted = FCheckBoxCompleted.Checked
             };
-            manager.Add(item);
+            FManager.Add(item);
             UpdateList();
 
             // After adding, clear selection and fields so user can enter next new item
@@ -104,7 +104,7 @@ namespace ToDoManager_Form
         {
             if (FListBoxTasks.SelectedItem is TodoItem item)
             {
-                manager.Remove(item);
+                FManager.Remove(item);
                 UpdateList();
             }
         }
@@ -112,21 +112,21 @@ namespace ToDoManager_Form
         private void FButtonSearch_Click(object sender, EventArgs e)
         {
             string keyword = FTextBoxTitle.Text; // if you have a separate search box, change this
-            var results = manager.Search(keyword).ToList();
+            var results = FManager.Search(keyword).ToList();
             FListBoxTasks.DataSource = null;
             FListBoxTasks.DataSource = results;
         }
 
         private void FButtonSortByDate_Click(object sender, EventArgs e)
         {
-            var sorted = manager.SortByDate().ToList();
+            var sorted = FManager.SortByDate().ToList();
             FListBoxTasks.DataSource = null;
             FListBoxTasks.DataSource = sorted;
         }
 
         private void FButtonXmlSave_Click(object sender, EventArgs e)
         {
-            manager.SaveToXml("todo.xml");
+            FManager.SaveToXml("todo.xml");
             MessageBox.Show("XMLに保存しました。", "保存", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
@@ -174,7 +174,7 @@ namespace ToDoManager_Form
 
                 UpdateList();
                 // re-select the updated item
-                FListBoxTasks.SelectedItem = manager.Items.FirstOrDefault(i => i == selected);
+                FListBoxTasks.SelectedItem = FManager.Items.FirstOrDefault(i => i == selected);
             }
             FIsEditing = false;
             SetEditingEnabled(false);
@@ -185,18 +185,18 @@ namespace ToDoManager_Form
             var pos = FListBoxTasks.SelectedIndex;
             var selected = FListBoxTasks.SelectedItem as TodoItem;
             FListBoxTasks.DataSource = null;
-            FListBoxTasks.DataSource = manager.Items.ToList();
+            FListBoxTasks.DataSource = FManager.Items.ToList();
             // try to restore selection
             if (selected != null)
             {
-                var match = manager.Items.FirstOrDefault(i => i.Title == selected.Title && i.DueDate == selected.DueDate);
+                var match = FManager.Items.FirstOrDefault(i => i.Title == selected.Title && i.DueDate == selected.DueDate);
                 if (match != null)
                 {
                     FListBoxTasks.SelectedItem = match;
                     return;
                 }
             }
-            if (manager.Items.Count == 0)
+            if (FManager.Items.Count == 0)
             {
                 FListBoxTasks.ClearSelected();
                 ClearFields();
