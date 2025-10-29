@@ -1,11 +1,5 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Forms;
 using TodoApp;
 
@@ -14,14 +8,13 @@ namespace ToDoManager_Form
     public partial class Form1 : Form
     {
         private TodoManager manager = new TodoManager();
-        private bool isEditing = false;
+        private bool FIsEditing = false;
 
         public Form1()
         {
             InitializeComponent();
             UpdateList();
 
-            // wire up events to the controls created in designer
             FButtonAdd.Click += FButtonAdd_Click;
             FButtonDelete.Click += FButtonDelete_Click;
             FButtonSearch.Click += FButtonSearch_Click;
@@ -31,9 +24,60 @@ namespace ToDoManager_Form
             FButtonSave.Click += FButtonSave_Click;
             FListBoxTasks.SelectedIndexChanged += FListBoxTasks_SelectedIndexChanged;
 
+            // Register background click handlers so clicking empty areas clears selection
+            this.MouseDown += Form1_MouseDown;
+            RegisterBackgroundClickHandlers(this);
+
             // If there are no tasks, allow entering fields before pressing Add.
-            bool allowInput = manager.Items.Count == 0 || FListBoxTasks.SelectedIndex == -1;
-            SetEditingEnabled(allowInput);
+            bool wIsInputEnabled = manager.Items.Count == 0 || FListBoxTasks.SelectedIndex == -1;
+            SetEditingEnabled(wIsInputEnabled);
+        }
+
+        ///
+        private void RegisterBackgroundClickHandlers(Control parent)
+        {
+            foreach (Control c in parent.Controls)
+            {
+                // Skip interactive input controls so clicks on them don't clear selection
+                if (c == FListBoxTasks) continue;
+                if (c is TextBox || c is DateTimePicker || c is CheckBox || c is Button) continue;
+
+                // For other controls (labels, panels, empty space), attach handler
+                c.MouseDown += Form1_MouseDown;
+
+                // Recurse into child controls
+                if (c.HasChildren) RegisterBackgroundClickHandlers(c);
+            }
+        }
+
+        private void Form1_MouseDown(object sender, MouseEventArgs e)
+        {
+            // If click originated on listbox or interactive control, ignore
+            var ctrl = sender as Control;
+            if (ctrl == null)
+            {
+                // fallback: clear if click point is not inside listbox
+                var p = this.PointToClient(Cursor.Position);
+                if (!FListBoxTasks.Bounds.Contains(p))
+                {
+                    ClearSelectionAndPrepareForAdd();
+                }
+                return;
+            }
+
+            if (ctrl == FListBoxTasks) return;
+            if (ctrl is TextBox || ctrl is DateTimePicker || ctrl is CheckBox || ctrl is Button) return;
+
+            // Click on background/label/panel: clear selection
+            ClearSelectionAndPrepareForAdd();
+        }
+
+        private void ClearSelectionAndPrepareForAdd()
+        {
+            FListBoxTasks.ClearSelected();
+            ClearFields();
+            FIsEditing = false;
+            SetEditingEnabled(true);
         }
 
         private void FButtonAdd_Click(object sender, EventArgs e)
@@ -52,7 +96,7 @@ namespace ToDoManager_Form
             // After adding, clear selection and fields so user can enter next new item
             FListBoxTasks.ClearSelected();
             ClearFields();
-            isEditing = false;
+            FIsEditing = false;
             SetEditingEnabled(true);
         }
 
@@ -96,14 +140,14 @@ namespace ToDoManager_Form
                 FDateTimePickerDeadline.Value = item.DueDate == default(DateTime) ? DateTime.Today : item.DueDate;
                 FCheckBoxCompleted.Checked = item.IsCompleted;
                 // when an existing item is selected, don't allow editing until Edit is pressed
-                isEditing = false;
+                FIsEditing = false;
                 SetEditingEnabled(false);
             }
             else
             {
                 // No selection: allow user to enter data to create a new task before pressing Add
                 ClearFields();
-                isEditing = false;
+                FIsEditing = false;
                 SetEditingEnabled(true);
             }
         }
@@ -112,14 +156,14 @@ namespace ToDoManager_Form
         {
             if (FListBoxTasks.SelectedItem is TodoItem)
             {
-                isEditing = true;
+                FIsEditing = true;
                 SetEditingEnabled(true);
             }
         }
 
         private void FButtonSave_Click(object sender, EventArgs e)
         {
-            if (!isEditing) return;
+            if (!FIsEditing) return;
             if (FListBoxTasks.SelectedItem is TodoItem selected)
             {
                 // update selected item
@@ -132,7 +176,7 @@ namespace ToDoManager_Form
                 // re-select the updated item
                 FListBoxTasks.SelectedItem = manager.Items.FirstOrDefault(i => i == selected);
             }
-            isEditing = false;
+            FIsEditing = false;
             SetEditingEnabled(false);
         }
 
