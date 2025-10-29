@@ -24,7 +24,7 @@ namespace ToDoManager_Form
             FButtonSave.Click += FButtonSave_Click;
             FListBoxTasks.SelectedIndexChanged += FListBoxTasks_SelectedIndexChanged;
 
-            // Register background click handlers so clicking empty areas clears selection
+            //背景（空白部分）をクリックしたときの処理登録 
             this.MouseDown += Form1_MouseDown;
             RegisterBackgroundClickHandlers(this);
 
